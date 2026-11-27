@@ -1,5 +1,22 @@
 # backend
 
+## Cadastro e confirmacao de e-mail
+
+Configure as variaveis de ambiente antes de iniciar a aplicacao:
+
+- `DB_PASSWORD`: senha do PostgreSQL. `DB_USERNAME` e `DB_JDBC_URL` sao opcionais.
+- `APP_CONFIRMATION_URL`: URL da pagina que recebera o link de confirmacao. Use HTTPS, ou HTTP apenas em `localhost` ou `127.0.0.1`.
+- `QUARKUS_MAILER_FROM`, `QUARKUS_MAILER_HOST`, `QUARKUS_MAILER_PORT`, `QUARKUS_MAILER_USERNAME` e `QUARKUS_MAILER_PASSWORD`: dados fornecidos pelo servidor SMTP.
+
+O envio real esta habilitado e usa STARTTLS obrigatorio por padrao. Ajuste as configuracoes `QUARKUS_MAILER_TLS` e `QUARKUS_MAILER_START_TLS` se o provedor utilizar TLS direto.
+Nao inclua credenciais no repositorio. Em desenvolvimento, ativar `QUARKUS_MAILER_MOCK=true` impede o envio real e pode registrar o conteudo da mensagem no console; use apenas dados de teste.
+
+Envie `POST /auth/register` com JSON contendo `email` e `password`. Uma requisicao valida retorna `202`, inclusive quando o e-mail ja esta cadastrado; dados invalidos retornam `400` sem indicar o campo. A senha deve ter entre 8 e 72 caracteres e no maximo 72 bytes em UTF-8.
+
+O link enviado termina em `#token=...`. A pagina de confirmacao, ainda nao implementada neste projeto, precisa ler o fragmento e enviar `POST /auth/confirm-email` com JSON `{"token":"..."}`. O token expira em 24 horas e so pode ser usado uma vez.
+
+O envio ao SMTP ocorre antes da conclusao da transacao: uma falha no envio desfaz o cadastro, mas uma falha posterior na confirmacao da transacao pode invalidar um link ja enviado. Nao ha reenvio automatico neste momento.
+
 This project uses Quarkus, the Supersonic Subatomic Java Framework.
 
 If you want to learn more about Quarkus, please visit its website: <https://quarkus.io/>.
