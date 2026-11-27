@@ -22,10 +22,14 @@ import jakarta.transaction.Transactional;
 public class DailyEnergyService {
     @Inject
     EntityManager entityManager;
+    @Inject
+    PersonalDataService personalDataService;
 
     @Transactional
     public DailyEnergyRecord save(UUID userId, EnergyExpenditureRequest request) {
-        EnergyExpenditureResponse calculation = DailyEnergyCalculator.calculate(request);
+        EnergyExpenditureRequest resolvedRequest = DailyEnergyCalculator.applyPersonalData(
+                request, personalDataService.find(userId));
+        EnergyExpenditureResponse calculation = DailyEnergyCalculator.calculate(resolvedRequest);
         NativeQuery<?> query = entityManager.createNativeQuery(
                         "INSERT INTO daily_energy_expenditure "
                                 + "(id, user_id, expenditure_date, weight_kg, height_cm, birth_date, calculation_sex, "
@@ -43,20 +47,20 @@ public class DailyEnergyService {
         query
                 .setParameter("id", UUID.randomUUID())
                 .setParameter("userId", userId)
-                .setParameter("date", request.date())
-                .setParameter("weight", request.weightKg(), BigDecimal.class)
-                .setParameter("height", request.heightCm(), BigDecimal.class)
-                .setParameter("birthDate", request.birthDate(), LocalDate.class)
-                .setParameter("sex", request.calculationSex() == null ? null : request.calculationSex().name(), String.class)
-                .setParameter("mode", request.mode().name())
-                .setParameter("intensity", request.activityIntensity() == null ? null : request.activityIntensity().name(), String.class)
-                .setParameter("factor", request.mode() == Mode.FACTOR
-                        ? TotalEnergyExpenditure.factorFor(request.activityIntensity()) : null, BigDecimal.class)
-                .setParameter("activityCalories", request.activityCalories(), BigDecimal.class)
+                .setParameter("date", resolvedRequest.date())
+                .setParameter("weight", resolvedRequest.weightKg(), BigDecimal.class)
+                .setParameter("height", resolvedRequest.heightCm(), BigDecimal.class)
+                .setParameter("birthDate", resolvedRequest.birthDate(), LocalDate.class)
+                .setParameter("sex", resolvedRequest.calculationSex() == null ? null : resolvedRequest.calculationSex().name(), String.class)
+                .setParameter("mode", resolvedRequest.mode().name())
+                .setParameter("intensity", resolvedRequest.activityIntensity() == null ? null : resolvedRequest.activityIntensity().name(), String.class)
+                .setParameter("factor", resolvedRequest.mode() == Mode.FACTOR
+                        ? TotalEnergyExpenditure.factorFor(resolvedRequest.activityIntensity()) : null, BigDecimal.class)
+                .setParameter("activityCalories", resolvedRequest.activityCalories(), BigDecimal.class)
                 .setParameter("basal", calculation.basalCalories(), BigDecimal.class)
                 .setParameter("total", calculation.totalCalories(), BigDecimal.class)
                 .executeUpdate();
-        return find(userId, request.date()).orElseThrow();
+        return find(userId, resolvedRequest.date()).orElseThrow();
     }
 
     public Optional<DailyEnergyRecord> find(UUID userId, LocalDate date) {

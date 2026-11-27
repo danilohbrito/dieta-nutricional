@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 
 import com.dieta.personal.dto.EnergyExpenditureRequest;
 import com.dieta.personal.dto.EnergyExpenditureResponse;
+import com.dieta.personal.dto.PersonalDataRecord;
 
 public final class DailyEnergyCalculator {
     private DailyEnergyCalculator() {
@@ -23,5 +24,25 @@ public final class DailyEnergyCalculator {
             case MANUAL -> TotalEnergyExpenditure.withManualActivity(basalCalories, request.activityCalories()).orElse(null);
         };
         return new EnergyExpenditureResponse(request.date(), basalCalories, totalCalories);
+    }
+
+    public static EnergyExpenditureRequest applyPersonalData(
+            EnergyExpenditureRequest request, PersonalDataRecord personalData) {
+        if (personalData == null) {
+            return request;
+        }
+        return new EnergyExpenditureRequest(
+                request.date(),
+                request.weightKg() != null ? request.weightKg() : personalData.weightKg(),
+                request.heightCm() != null ? request.heightCm() : personalData.heightCm(),
+                request.birthDate() != null ? request.birthDate() : personalData.birthDate(),
+                request.calculationSex() != null ? request.calculationSex() : personalData.calculationSex(),
+                request.mode(),
+                request.mode() == EnergyExpenditureRequest.Mode.MANUAL
+                        ? null
+                        : (request.activityIntensity() != null
+                                ? request.activityIntensity()
+                                : personalData.activityIntensity()),
+                request.activityCalories());
     }
 }

@@ -56,7 +56,15 @@ O resultado informa `basalCalories` e `totalCalories`. Dados basais ausentes res
 
 Para guardar o calculo, use `PUT /personal/energy-expenditure/daily` com o mesmo JSON. Ha um registro por usuario e data; um novo envio para a mesma data substitui os valores anteriores. O registro preserva os dados e o fator utilizados no calculo para nao mudar automaticamente quando o perfil for alterado. `GET /personal/energy-expenditure/daily/2026-11-27` consulta o registro do usuario autenticado para a data.
 
-A migracao V2 e os endpoints diarios ainda precisam ser testados com Flyway, Hibernate e JWT em execucao. Por enquanto, o JSON informa os dados pessoais diretamente; nao ha integracao automatica com o perfil.
+A migracao V2 e os endpoints diarios ainda precisam ser testados com Flyway, Hibernate e JWT em execucao. Peso, altura, nascimento, parametro fisiologico e intensidade podem ser herdados do perfil pessoal quando estiverem ausentes na requisicao; valores explicitamente enviados prevalecem. O modo manual nao utiliza intensidade do perfil. Dados ausentes continuam representados como ausentes, nao como zero.
+
+## Catalogo nutricional
+
+`GET /catalog/foods?name=arroz&category=Grupo%201` busca itens ativos pelos parametros informados. O nome aceita busca parcial, a categoria exige correspondencia exata e o retorno esta limitado a 100 itens.
+
+`GET /catalog/foods/{id}` consulta um item ativo pelo UUID. Os registros contem nome, categoria, origem, codigo e versao da fonte, peso da porcao e medida caseira.
+
+Os valores nutricionais ficam em snapshots separados, ligados ao item por `catalog_item_id`. Assim, atualizar um alimento nao altera os dados historicos ja registrados em refeicoes ou consumo. A atualizacao administrativa e a importacao da TACO ainda nao foram implementadas.
 
 This project uses Quarkus, the Supersonic Subatomic Java Framework.
 
