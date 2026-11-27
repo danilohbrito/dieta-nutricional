@@ -1,5 +1,7 @@
 package com.dieta.authentication.service;
 
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -33,5 +35,25 @@ final class ConfirmationTokens {
 
     static OffsetDateTime expiresAt() {
         return OffsetDateTime.now(ZoneOffset.UTC).plusHours(24);
+    }
+
+    static OffsetDateTime passwordResetExpiresAt() {
+        return OffsetDateTime.now(ZoneOffset.UTC).plusMinutes(30);
+    }
+
+    static String link(String url, String rawToken) {
+        URI base = URI.create(url);
+        boolean localHttp = "http".equalsIgnoreCase(base.getScheme())
+                && ("localhost".equalsIgnoreCase(base.getHost()) || "127.0.0.1".equals(base.getHost()));
+        if (!base.isAbsolute() || base.getHost() == null || base.getUserInfo() != null || base.getFragment() != null
+                || !("https".equalsIgnoreCase(base.getScheme()) || localHttp)) {
+            throw new IllegalStateException("Invalid confirmation URL");
+        }
+        try {
+            return new URI(base.getScheme(), base.getUserInfo(), base.getHost(), base.getPort(),
+                    base.getPath(), base.getQuery(), "token=" + rawToken).toASCIIString();
+        } catch (URISyntaxException exception) {
+            throw new IllegalStateException("Invalid confirmation URL", exception);
+        }
     }
 }

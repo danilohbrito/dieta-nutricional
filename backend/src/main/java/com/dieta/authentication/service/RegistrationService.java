@@ -1,7 +1,5 @@
 package com.dieta.authentication.service;
 
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.UUID;
@@ -70,18 +68,6 @@ public class RegistrationService {
     }
 
     String confirmationLink(String rawToken) {
-        URI base = URI.create(confirmationUrl);
-        boolean localHttp = "http".equalsIgnoreCase(base.getScheme())
-                && ("localhost".equalsIgnoreCase(base.getHost()) || "127.0.0.1".equals(base.getHost()));
-        if (!base.isAbsolute() || base.getHost() == null || base.getUserInfo() != null || base.getFragment() != null
-                || !("https".equalsIgnoreCase(base.getScheme()) || localHttp)) {
-            throw new IllegalStateException("Invalid confirmation URL");
-        }
-        try {
-            return new URI(base.getScheme(), base.getUserInfo(), base.getHost(), base.getPort(),
-                    base.getPath(), base.getQuery(), "token=" + rawToken).toASCIIString();
-        } catch (URISyntaxException exception) {
-            throw new IllegalStateException("Invalid confirmation URL", exception);
-        }
+        return ConfirmationTokens.link(confirmationUrl, rawToken);
     }
 }
