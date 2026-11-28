@@ -32,6 +32,14 @@ O endereco usado para o bloqueio e o da conexao direta, sem confiar em cabecalho
 
 Nao ha revogacao imediata de JWT: tokens ja emitidos continuam validos ate expirarem mesmo apos troca de senha ou alteracao de perfil. A integracao, a assinatura e a validacao de JWT e o bloqueio concorrente ainda precisam ser testados antes do uso.
 
+## Fuso horario pessoal
+
+Os endpoints `GET /personal/timezone` e `PUT /personal/timezone` exigem um JWT com perfil `USER`. O GET retorna o identificador IANA configurado pelo usuário; o padrão existente é `America/Sao_Paulo`.
+
+No PUT, envie `{"timezone":"America/Sao_Paulo"}`. O valor deve ser um identificador IANA válido disponível no Java; identificadores inválidos ou vazios retornam `400`. O fuso é usado no cálculo do dia local para confirmação, retificação e fechamento automático das refeições.
+
+Os dados pessoais corporais continuam disponíveis em `GET` e `PUT /personal/data`, preservando valores ausentes como `null` e separando gênero do parâmetro fisiológico usado em cálculos.
+
 ## Gasto energetico
 
 `GET /personal/activity-levels` retorna os cinco niveis, fatores e descricoes. O nivel extremamente ativo usa `1.9` como referencia; fatores maiores ainda nao podem ser informados. Sem nivel escolhido, o fator e `1`.
@@ -64,7 +72,13 @@ A migracao V2 e os endpoints diarios ainda precisam ser testados com Flyway, Hib
 
 `GET /catalog/foods/{id}` consulta um item ativo pelo UUID. Os registros contem nome, categoria, origem, codigo e versao da fonte, peso da porcao e medida caseira.
 
-Os valores nutricionais ficam em snapshots separados, ligados ao item por `catalog_item_id`. Assim, atualizar um alimento nao altera os dados historicos ja registrados em refeicoes ou consumo. A atualizacao administrativa e a importacao da TACO ainda nao foram implementadas.
+Os valores nutricionais ficam em snapshots separados, ligados ao item por `catalog_item_id`. Assim, atualizar um alimento nao altera os dados historicos ja registrados em refeicoes ou consumo.
+
+## Importacao administrativa da TACO
+
+`POST /catalog/admin/import/taco` exige um JWT com perfil `ADMIN` e recebe o arquivo `.xlsx` no corpo como `application/octet-stream`. Opcionalmente, envie `X-Source-Reference` para identificar o arquivo ou lote importado. Em caso de sucesso, a resposta informa quantidade recebida, itens criados/atualizados, snapshots criados e linhas sem alteracao.
+
+Arquivo invalido, planilha nao reconhecida ou dados nutricionais invalidos retornam `400`. Itens existentes sao atualizados por origem `TACO` e codigo, enquanto o snapshot anterior permanece no historico. Um snapshot novo e criado somente quando os quatro nutrientes principais mudarem.
 
 This project uses Quarkus, the Supersonic Subatomic Java Framework.
 

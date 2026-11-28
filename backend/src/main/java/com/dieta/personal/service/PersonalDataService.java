@@ -6,6 +6,7 @@ import com.dieta.authentication.entity.PersonalData;
 import com.dieta.authentication.entity.User;
 import com.dieta.personal.dto.PersonalDataRecord;
 import com.dieta.personal.dto.PersonalDataRequest;
+import com.dieta.personal.util.TimezoneValidator;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -57,6 +58,27 @@ public class PersonalDataService {
         data.energyFormula = request.energyFormula();
         entityManager.flush();
         return toRecord(data);
+    }
+
+    public String findTimezone(UUID userId) {
+        User user = entityManager.find(User.class, userId);
+        return user == null || user.deletedAt != null ? null : user.timezone;
+    }
+
+    @Transactional
+    public boolean saveTimezone(UUID userId, String timezone) {
+        User user = entityManager.find(User.class, userId);
+        if (user == null || user.deletedAt != null) {
+            return false;
+        }
+
+        if (!TimezoneValidator.isValid(timezone)) {
+            return false;
+        }
+
+        user.timezone = timezone.trim();
+        entityManager.flush();
+        return true;
     }
 
     private PersonalDataRecord toRecord(PersonalData data) {

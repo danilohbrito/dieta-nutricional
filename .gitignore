@@ -1,0 +1,18 @@
+# Backend
+backend/target/
+backend/.env
+backend/.certs/
+backend/resumo-projeto.md
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+
+# Editors
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
